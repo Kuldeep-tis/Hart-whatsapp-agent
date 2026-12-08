@@ -1,0 +1,69 @@
+{% extends "admin/base.html" %}
+{% set is_new = room_type_id is none %}
+{% block title %}{{ 'Add room type' if is_new else 'Edit ' ~ form.name }} · {{ hotel.hotel_name }}{% endblock %}
+
+{% macro error(name) %}{% if form.errors[name] %}<small class="error">{{ form.errors[name] }}</small>{% endif %}{% endmacro %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="eyebrow">{{ hotel.hotel_name }}</p>
+    <h1>{{ 'Add room type' if is_new else 'Edit room type' }}</h1>
+  </div>
+  <a class="btn" href="{{ url_for('admin.rooms.index', agent_id=hotel.id) }}">Back to rooms</a>
+</div>
+
+<form method="post" class="card form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="form-row">
+    <label class="field">
+      <span>Room type name</span>
+      <input type="text" name="name" value="{{ form.name }}" maxlength="100" placeholder="e.g. Deluxe Room" required>
+      {{ error('name') }}
+    </label>
+    <label class="field">
+      <span>Beds</span>
+      <input type="text" name="bed_type" value="{{ form.bed_type }}" maxlength="100" placeholder="e.g. 1 king bed or 2 twin beds">
+      {{ error('bed_type') }}
+    </label>
+  </div>
+
+  <label class="field">
+    <span>Description</span>
+    <small class="muted">What makes this room special: size, view, balcony, bathtub … The agent shares this with guests.</small>
+    <textarea name="description" rows="3" maxlength="1000" class="short">{{ form.description }}</textarea>
+    {{ error('description') }}
+  </label>
+
+  <div class="form-grid">
+    <label class="field">
+      <span>Max adults per room</span>
+      <input type="text" inputmode="numeric" name="max_adults" value="{{ form.max_adults }}">
+      {{ error('max_adults') }}
+    </label>
+    <label class="field">
+      <span>Max children per room</span>
+      <input type="text" inputmode="numeric" name="max_children" value="{{ form.max_children }}">
+      {{ error('max_children') }}
+    </label>
+    <label class="field">
+      <span>Number of rooms</span>
+      <input type="text" inputmode="numeric" name="total_rooms" value="{{ form.total_rooms }}" placeholder="e.g. 10">
+      <small class="muted">Rooms free on a normal night.</small>
+      {{ error('total_rooms') }}
+    </label>
+    <label class="field">
+      <span>Price per night (₹)</span>
+      <input type="text" inputmode="decimal" name="base_price" value="{{ form.base_price }}" placeholder="e.g. 6500">
+      <small class="muted">Default price. Change it for dates on the Rooms page.</small>
+      {{ error('base_price') }}
+    </label>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ 'Add room type' if is_new else 'Save changes' }}</button>
+    <a class="btn" href="{{ url_for('admin.rooms.index', agent_id=hotel.id) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

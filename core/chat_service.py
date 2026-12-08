@@ -2,7 +2,8 @@
 
     1. Load the agent and its hotel knowledge base.
     2. Continue the guest's chat session, or start a new one.
-    3. Send system instruction + recent history + new message to Gemini.
+    3. Send system instruction + recent history + new message + the hotel's tools to Gemini.
+       Gemini decides whether it needs a tool (room types, availability, prices).
     4. Save the message and the reply, and return the reply.
 
 The web chat API uses handle_message() today; a WhatsApp webhook can call it the same way
@@ -11,11 +12,13 @@ The web chat API uses handle_message() today; a WhatsApp webhook can call it the
 
 import logging
 from dataclasses import dataclass
+from datetime import date
 
 from flask import current_app
 
 from core.gemini_client import GeminiClient, LLMError
 from core.prompts import build_system_instruction
+from core.tools import build_tools
 from database import repository
 
 logger = logging.getLogger(__name__)
@@ -52,7 +55,9 @@ def handle_message(agent_id: int, message: str, session_id: str | None = None,
         history = []
 
     try:
-        result = gemini.generate(build_system_instruction(agent), history, message)
+        result = gemini.generate(
+            build_system_instruction(agent, date.today()), history, message, tools=build_tools(agent["id"])
+        )
     except LLMError as exc:
         logger.error("No reply for agent %s, session %s: %s", agent["id"], session_id, exc)
         raise ChatError("Sorry, I can't reply right now. Please try again in a moment.", 503) from None

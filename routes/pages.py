@@ -12,7 +12,7 @@ def index():
     """The hotel page with the chat widget. ?agent=<id> picks the hotel; default is the first one."""
     agents = repository.list_active_agents()
     if not agents:
-        abort(404, "No active chat agent yet. Add one with: flask --app app seed-agents")
+        abort(404, "No hotel is set up yet. An admin can add one at /admin/.")
 
     selected_id = request.args.get("agent", type=int)
     agent = next((a for a in agents if a["id"] == selected_id), agents[0])

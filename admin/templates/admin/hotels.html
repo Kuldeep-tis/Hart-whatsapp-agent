@@ -1,0 +1,57 @@
+{% extends "admin/base.html" %}
+{% block title %}Hotels{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Hotels</h1>
+  <a class="btn btn-primary" href="{{ url_for('admin.new_hotel') }}">+ Add hotel</a>
+</div>
+
+{% if not agents %}
+<section class="card empty-state">
+  <h2>No hotels yet</h2>
+  <p class="muted">Add a hotel with its details and knowledge base. Its chat agent goes live right away.</p>
+  <a class="btn btn-primary" href="{{ url_for('admin.new_hotel') }}">Add your first hotel</a>
+</section>
+{% else %}
+<section class="card table-card">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Hotel</th>
+        <th>Agent</th>
+        <th>Chat</th>
+        <th class="num">Chats</th>
+        <th>Last updated</th>
+        <th class="actions">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for agent in agents %}
+      <tr>
+        <td><strong>{{ agent.hotel_name }}</strong></td>
+        <td>{{ agent.name }}</td>
+        <td>
+          {% if agent.is_active %}<span class="badge badge--on">On</span>
+          {% else %}<span class="badge badge--off">Off</span>{% endif %}
+        </td>
+        <td class="num">{{ agent.chat_count }}</td>
+        <td class="muted">{{ agent.updated_at }} UTC</td>
+        <td class="actions">
+          {% if agent.is_active %}
+          <a class="btn btn-small" href="{{ url_for('pages.index', agent=agent.id) }}" target="_blank" rel="noopener">Open chat</a>
+          {% endif %}
+          <a class="btn btn-small" href="{{ url_for('admin.rooms.index', agent_id=agent.id) }}">Rooms ({{ agent.room_type_count }})</a>
+          <a class="btn btn-small" href="{{ url_for('admin.edit_hotel', agent_id=agent.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('admin.toggle_hotel', agent_id=agent.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-small">{{ 'Turn off' if agent.is_active else 'Turn on' }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

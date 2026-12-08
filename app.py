@@ -1,7 +1,6 @@
 """HART WhatsApp Agent: a hotel customer-support chat agent powered by Gemini.
 
-Development:  flask --app app run --debug      ->  http://127.0.0.1:5000
-Production:   gunicorn -c gunicorn.conf.py
+Run:  flask run --debug     ->  http://127.0.0.1:5010  (admin panel: /admin/)
 """
 
 import logging
@@ -10,6 +9,7 @@ from flask import Flask, Response, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+import admin
 from config import Config
 from core.gemini_client import GeminiClient
 from core.rate_limiter import RateLimiter
@@ -25,6 +25,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
         app.config.update(config_overrides)
 
     _configure_logging(app.config["LOG_LEVEL"])
+    _check_settings(app)
     if app.config["TRUST_PROXY"]:
         # Behind nginx / a load balancer: use X-Forwarded-* for the real client IP and https.
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
@@ -35,6 +36,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
 
     app.register_blueprint(pages_bp)
     app.register_blueprint(api_bp)
+    admin.init_app(app)
     _register_error_handlers(app)
     app.after_request(_add_security_headers)
     return app
@@ -46,13 +48,27 @@ def _configure_logging(level: str) -> None:
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
+def _check_settings(app: Flask) -> None:
+    """Stop with a clear message in production; warn in development."""
+    cfg = app.config
+    problems = []
+    if not cfg["SECRET_KEY"]:
+        problems.append("SECRET_KEY is not set.")
+    if not cfg["GEMINI_API_KEY"]:
+        problems.append("GEMINI_API_KEY is not set.")
+    if not (cfg["ADMIN_ID"] and cfg["ADMIN_PASSWORD"]):
+        problems.append("ADMIN_ID / ADMIN_PASSWORD are not set, so nobody can log in to /admin/.")
+
+    if problems and cfg["IS_PRODUCTION"]:
+        raise RuntimeError("Fix these settings in .env: " + " ".join(problems))
+    for problem in problems:
+        app.logger.warning(problem)
+
+
 def _create_gemini_client(app: Flask) -> GeminiClient | None:
     cfg = app.config
     if not cfg["GEMINI_API_KEY"]:
-        if cfg["IS_PRODUCTION"]:
-            raise RuntimeError("GEMINI_API_KEY is not set. Add it to the .env file.")
-        app.logger.warning("GEMINI_API_KEY is not set: chats will fail until you add it to .env.")
-        return None
+        return None   # chats answer "not available" until the key is added
     return GeminiClient(
         api_key=cfg["GEMINI_API_KEY"],
         models=[cfg["GEMINI_MODEL"], *cfg["GEMINI_FALLBACK_MODELS"]],
@@ -91,4 +107,4 @@ def _add_security_headers(response: Response) -> Response:
 
 
 if __name__ == "__main__":
-    create_app().run(debug=not Config.IS_PRODUCTION)
+    create_app().run(port=5010, debug=not Config.IS_PRODUCTION)

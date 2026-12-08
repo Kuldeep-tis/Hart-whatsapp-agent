@@ -1,0 +1,52 @@
+{% extends "admin/base.html" %}
+{% set is_new = agent_id is none %}
+{% block title %}{{ 'Add hotel' if is_new else 'Edit ' ~ form.hotel_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ 'Add hotel' if is_new else 'Edit hotel' }}</h1>
+  <a class="btn" href="{{ url_for('admin.hotels') }}">Back to hotels</a>
+</div>
+
+<form method="post" class="card form" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="form-row">
+    <label class="field">
+      <span>Hotel name</span>
+      <input type="text" name="hotel_name" value="{{ form.hotel_name }}" maxlength="100"
+             placeholder="e.g. The Grand Horizon Hotel" required>
+      {% if form.errors.hotel_name %}<small class="error">{{ form.errors.hotel_name }}</small>{% endif %}
+    </label>
+
+    <label class="field">
+      <span>Chat agent name</span>
+      <input type="text" name="agent_name" value="{{ form.agent_name }}" maxlength="100"
+             placeholder="e.g. Aria" required>
+      <small class="muted">The name the agent introduces itself with.</small>
+      {% if form.errors.agent_name %}<small class="error">{{ form.errors.agent_name }}</small>{% endif %}
+    </label>
+  </div>
+
+  <label class="field">
+    <span>Knowledge base</span>
+    <small class="muted">
+      Everything the agent should know about this hotel: contacts, check-in/out, rooms and prices,
+      amenities, dining, policies, FAQs. The agent answers <strong>only</strong> from this text.
+      Plain text or JSON.
+    </small>
+    <textarea name="knowledge_base" rows="24" spellcheck="false" required>{{ form.knowledge_base }}</textarea>
+    {% if form.errors.knowledge_base %}<small class="error">{{ form.errors.knowledge_base }}</small>{% endif %}
+  </label>
+
+  <label class="checkbox">
+    <input type="checkbox" name="is_active" {% if form.is_active %}checked{% endif %}>
+    <span>Chat is on (guests can chat with this agent)</span>
+  </label>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ 'Add hotel' if is_new else 'Save changes' }}</button>
+    <a class="btn" href="{{ url_for('admin.hotels') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,159 @@
+{% extends "admin/base.html" %}
+{% block title %}Rooms · {{ hotel.hotel_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="eyebrow">{{ hotel.hotel_name }}</p>
+    <h1>Rooms</h1>
+  </div>
+  <a class="btn" href="{{ url_for('admin.hotels') }}">Back to hotels</a>
+</div>
+
+{# ---------- Step 1: room types ---------- #}
+<section class="card section">
+  <div class="section-header">
+    <div>
+      <h2>1. Room types</h2>
+      <p class="muted">The default price per night and number of rooms of each type.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('admin.rooms.new_room_type', agent_id=hotel.id) }}">+ Add room type</a>
+  </div>
+
+  {% if not room_types %}
+  <p class="muted empty-note">No room types yet. Add one so {{ hotel.name }} can answer questions about rooms, prices and availability.</p>
+  {% else %}
+  <div class="table-scroll">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Room type</th>
+          <th>Beds</th>
+          <th class="num">Max guests</th>
+          <th class="num">Rooms</th>
+          <th class="num">Price / night</th>
+          <th class="actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for room in room_types %}
+        <tr>
+          <td>
+            <strong>{{ room.name }}</strong>
+            {% if room.description %}<div class="muted small">{{ room.description|truncate(90) }}</div>{% endif %}
+          </td>
+          <td>{{ room.bed_type or '—' }}</td>
+          <td class="num">{{ room.max_adults }} {{ 'adult' if room.max_adults == 1 else 'adults' }}{% if room.max_children %} + {{ room.max_children }} {{ 'child' if room.max_children == 1 else 'children' }}{% endif %}</td>
+          <td class="num">{{ room.total_rooms }}</td>
+          <td class="num">₹{{ room.base_price|money }}</td>
+          <td class="actions">
+            <a class="btn btn-small" href="{{ url_for('admin.rooms.edit_room_type', agent_id=hotel.id, room_type_id=room.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('admin.rooms.delete_room_type', agent_id=hotel.id, room_type_id=room.id) }}"
+                  onsubmit="return confirm('Delete {{ room.name|e }} and all its date prices and availability?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-small btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+
+{% if room_types %}
+{# ---------- Step 2: prices and availability for dates ---------- #}
+<section class="card section">
+  <h2>2. Prices and rooms free for dates</h2>
+  <p class="muted">
+    For weekends, festivals or nights that are filling up. Fill in the price, the rooms free, or both;
+    an empty field stays as it is. <strong>Reset</strong> sets the nights back to the room type's default.
+  </p>
+
+  <form method="post" action="{{ url_for('admin.rooms.set_dates', agent_id=hotel.id) }}" class="form date-form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <label class="field">
+        <span>Room type</span>
+        <select name="room_type_id">
+          {% for room in room_types %}
+          <option value="{{ room.id }}" {% if date_form.room_type_id == room.id|string %}selected{% endif %}>{{ room.name }}</option>
+          {% endfor %}
+        </select>
+        {% if date_form.errors.room_type_id %}<small class="error">{{ date_form.errors.room_type_id }}</small>{% endif %}
+      </label>
+      <label class="field">
+        <span>First night</span>
+        <input type="date" name="first_night" value="{{ date_form.first_night }}">
+        {% if date_form.errors.first_night %}<small class="error">{{ date_form.errors.first_night }}</small>{% endif %}
+      </label>
+      <label class="field">
+        <span>Last night</span>
+        <input type="date" name="last_night" value="{{ date_form.last_night }}">
+        {% if date_form.errors.last_night %}<small class="error">{{ date_form.errors.last_night }}</small>{% endif %}
+      </label>
+      <label class="field">
+        <span>Price / night (₹)</span>
+        <input type="text" inputmode="decimal" name="price" value="{{ date_form.price }}" placeholder="unchanged">
+        {% if date_form.errors.price %}<small class="error">{{ date_form.errors.price }}</small>{% endif %}
+      </label>
+      <label class="field">
+        <span>Rooms free</span>
+        <input type="text" inputmode="numeric" name="rooms" value="{{ date_form.rooms }}" placeholder="unchanged">
+        {% if date_form.errors.rooms %}<small class="error">{{ date_form.errors.rooms }}</small>{% endif %}
+      </label>
+    </div>
+    <div class="form-actions">
+      <button type="submit" name="action" value="save" class="btn btn-primary">Save for these nights</button>
+      <button type="submit" name="action" value="reset" class="btn">Reset to default</button>
+    </div>
+  </form>
+</section>
+
+{# ---------- Step 3: what guests will see ---------- #}
+<section class="card section">
+  <div class="section-header">
+    <div>
+      <h2>3. Calendar</h2>
+      <p class="muted">What the agent tells guests, night by night. <span class="is-set">Highlighted</span> = set for that date.</p>
+    </div>
+    <div class="pager">
+      <a class="btn btn-small" href="{{ url_for('admin.rooms.index', agent_id=hotel.id, start=previous_start) }}">← Earlier</a>
+      <a class="btn btn-small" href="{{ url_for('admin.rooms.index', agent_id=hotel.id) }}">Today</a>
+      <a class="btn btn-small" href="{{ url_for('admin.rooms.index', agent_id=hotel.id, start=next_start) }}">Later →</a>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table class="table calendar">
+      <thead>
+        <tr>
+          <th>Room type</th>
+          {% for day in days %}
+          <th class="{{ 'weekend' if day.weekday() >= 5 }}">{{ day.strftime('%a') }}<br>{{ day.strftime('%d %b') }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for room, nights in calendar %}
+        <tr>
+          <th scope="row">{{ room.name }}</th>
+          {% for night in nights %}
+          <td>
+            <span class="{{ 'is-set' if night.price_is_set }}">₹{{ night.price|money }}</span>
+            {% if night.rooms_available == 0 %}
+            <span class="sold-out {{ 'is-set' if night.rooms_are_set }}">Sold out</span>
+            {% else %}
+            <span class="rooms-left {{ 'is-set' if night.rooms_are_set }}">{{ night.rooms_available }} free</span>
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

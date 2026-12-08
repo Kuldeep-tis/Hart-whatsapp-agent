@@ -37,6 +37,19 @@ def init_app(app: Flask) -> None:
     db_path = Path(app.config["DATABASE_PATH"])
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with closing(connect(str(db_path))) as conn:
-        conn.execute("PRAGMA journal_mode = WAL")   # reads never wait for writes
+        _enable_wal(conn)
         conn.executescript(SCHEMA_FILE.read_text(encoding="utf-8"))
     app.teardown_appcontext(close_db)
+
+
+def _enable_wal(conn: sqlite3.Connection) -> None:
+    """WAL mode: reads never wait for writes. The setting is saved in the database file.
+
+    With several Gunicorn workers starting at once, another worker may be switching it on
+    at the same moment ("database is locked"). That worker's switch is enough, so carry on.
+    """
+    try:
+        conn.execute("PRAGMA journal_mode = WAL")
+    except sqlite3.OperationalError as exc:
+        if "locked" not in str(exc):
+            raise
