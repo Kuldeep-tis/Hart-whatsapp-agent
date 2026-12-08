@@ -1,0 +1,108 @@
+{#
+  The hotel building drawn behind the welcome text. Decoration only (aria-hidden).
+  static/js/hotel_scene.js types the hotel name onto the sign, letter by letter.
+  Windows are laid out by the loops below; `lit` and `twinkle` vary them so the building looks lived in.
+#}
+<div class="hotel-art" aria-hidden="true">
+  <svg class="hotel-svg" viewBox="0 0 600 620" preserveAspectRatio="xMidYMax meet">
+    <defs>
+      <linearGradient id="hb-body" x1="0" x2="1">
+        <stop offset="0" stop-color="#1d3956"/>
+        <stop offset="1" stop-color="#122539"/>
+      </linearGradient>
+      <linearGradient id="hb-wing" x1="0" x2="1">
+        <stop offset="0" stop-color="#18304a"/>
+        <stop offset="1" stop-color="#10223a"/>
+      </linearGradient>
+      <linearGradient id="hb-gold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f6e2b0"/>
+        <stop offset="1" stop-color="#c99a48"/>
+      </linearGradient>
+      <linearGradient id="hb-lobby" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f7dba0"/>
+        <stop offset="1" stop-color="#e0ac5c"/>
+      </linearGradient>
+      <filter id="hb-glow" x="-20%" y="-60%" width="140%" height="220%">
+        <feGaussianBlur stdDeviation="1.8" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+
+    {# Cypress trees #}
+    <g class="tree">
+      <ellipse cx="20" cy="556" rx="13" ry="64"/>
+      <ellipse cx="580" cy="556" rx="13" ry="64"/>
+    </g>
+
+    {# Side wings #}
+    <rect x="40" y="330" width="60" height="290" fill="url(#hb-wing)"/>
+    <rect x="500" y="330" width="60" height="290" fill="url(#hb-wing)"/>
+    <rect x="36" y="324" width="68" height="8" class="cornice"/>
+    <rect x="496" y="324" width="68" height="8" class="cornice"/>
+    {% for r in range(5) %}
+      {% for x in [52, 76, 512, 536] %}
+        {% set lit = (r * 5 + x // 4) % 3 != 0 %}
+        <rect class="win{% if lit %} lit{% endif %}" x="{{ x }}" y="{{ 350 + r * 42 }}" width="12" height="22" rx="1"/>
+      {% endfor %}
+    {% endfor %}
+
+    {# Main block #}
+    <rect x="100" y="200" width="400" height="420" fill="url(#hb-body)"/>
+    <rect x="92" y="194" width="416" height="10" class="cornice"/>
+    <line x1="100" y1="205" x2="500" y2="205" class="gold-line"/>
+
+    {# Tower and crown #}
+    <rect x="220" y="120" width="160" height="80" fill="url(#hb-body)"/>
+    <rect x="214" y="114" width="172" height="8" class="cornice"/>
+    <rect x="246" y="96" width="108" height="18" fill="#152c45"/>
+    <rect x="270" y="80" width="60" height="16" fill="#152c45"/>
+    <line x1="246" y1="96" x2="354" y2="96" class="gold-line"/>
+    <line x1="270" y1="80" x2="330" y2="80" class="gold-line"/>
+    <path d="M296 80 300 42 304 80Z" fill="url(#hb-gold)"/>
+    <circle class="beacon" cx="300" cy="39" r="3.2"/>
+    {% for r in range(2) %}
+      {% for c in range(3) %}
+        <rect class="win{% if (r + c) % 3 != 1 %} lit{% endif %}" x="{{ 240 + c * 50 }}" y="{{ 134 + r * 32 }}" width="20" height="22" rx="1"/>
+      {% endfor %}
+    {% endfor %}
+
+    {# Name sign: hotel_scene.js fits the name to the plaque and types it in #}
+    <rect x="128" y="214" width="344" height="52" rx="3" fill="#0b1826" stroke="#c99a48" stroke-width="1.5"/>
+    <rect x="133" y="219" width="334" height="42" rx="2" fill="none" stroke="#c99a48" stroke-opacity=".35"/>
+    <g class="sign" data-sign data-text="{{ agent.hotel_name|upper }}" filter="url(#hb-glow)">
+      <text class="sign-text" x="300" y="241" text-anchor="middle" dominant-baseline="central">{{ agent.hotel_name|upper }}</text>
+      <text class="sign-text" x="300" y="252" dominant-baseline="central"></text>
+      <rect class="sign-caret" x="0" y="0" width="2" height="0"/>
+    </g>
+
+    {# Guest-room windows #}
+    {% for r in range(5) %}
+      {% for c in range(8) %}
+        {% set lit = (r * 3 + c * 5 + r * c) % 7 not in [0, 4] %}
+        <rect class="win{% if lit %} lit{% endif %}{% if (r + c * 2) % 9 == 4 %} twinkle{% endif %}"
+              style="--d: {{ (r * 7 + c * 3) % 10 }}s"
+              x="{{ 115 + c * 50 }}" y="{{ 284 + r * 50 }}" width="20" height="30" rx="1.5"/>
+      {% endfor %}
+    {% endfor %}
+
+    {# Ground floor: lobby glass, entrance, canopy, lamps #}
+    <rect x="100" y="534" width="400" height="7" class="cornice"/>
+    <line x1="100" y1="541" x2="500" y2="541" class="gold-line"/>
+    <rect x="118" y="556" width="122" height="52" fill="url(#hb-lobby)" opacity=".92"/>
+    <rect x="360" y="556" width="122" height="52" fill="url(#hb-lobby)" opacity=".92"/>
+    {% for x in [148, 179, 210, 390, 421, 452] %}
+      <line x1="{{ x }}" y1="556" x2="{{ x }}" y2="608" class="mullion"/>
+    {% endfor %}
+    <rect x="258" y="556" width="7" height="64" fill="#2a4767"/>
+    <rect x="335" y="556" width="7" height="64" fill="#2a4767"/>
+    <rect x="272" y="566" width="56" height="54" fill="url(#hb-lobby)"/>
+    <line x1="300" y1="566" x2="300" y2="620" class="mullion"/>
+    <path d="M248 548h104l-8 12h-88Z" fill="url(#hb-gold)"/>
+    <g class="lamp">
+      <rect x="244" y="582" width="3" height="38"/>
+      <rect x="353" y="582" width="3" height="38"/>
+      <circle cx="245.5" cy="579" r="4.5" filter="url(#hb-glow)"/>
+      <circle cx="354.5" cy="579" r="4.5" filter="url(#hb-glow)"/>
+    </g>
+  </svg>
+</div>
