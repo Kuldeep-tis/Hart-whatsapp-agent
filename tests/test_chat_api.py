@@ -24,6 +24,14 @@ def test_home_page_shows_hotel_and_chat_widget(client, hotel_id):
     assert b'id="chatbot"' in response.data
 
 
+def test_every_page_has_the_favicon(client, hotel_id):
+    pages = [client.get("/"), client.get("/admin/login"), client.get("/no-such-page")]
+    for page in pages:
+        assert b'rel="icon"' in page.data and b"favicon.svg" in page.data
+    assert client.get("/favicon.ico").status_code == 200
+    assert client.get("/static/favicon.svg").status_code == 200
+
+
 def test_first_message_starts_session_and_saves_both_messages(client, send):
     response = send("What time is check-in?", guest_id="web-abc123")
     assert response.status_code == 200

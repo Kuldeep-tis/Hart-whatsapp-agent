@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>{% block title %}Admin{% endblock %} · HART Admin</title>
+  {% include "_favicon.html" %}
   <link rel="stylesheet" href="{{ url_for('admin.static', filename='admin.css') }}">
   <script src="{{ url_for('admin.static', filename='admin.js') }}" defer></script>
 </head>

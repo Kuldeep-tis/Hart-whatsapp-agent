@@ -1,6 +1,6 @@
 """HTML pages."""
 
-from flask import Blueprint, abort, render_template, request
+from flask import Blueprint, abort, current_app, render_template, request, send_from_directory
 
 from database import repository
 
@@ -17,3 +17,9 @@ def index():
     selected_id = request.args.get("agent", type=int)
     agent = next((a for a in agents if a["id"] == selected_id), agents[0])
     return render_template("index.html", agent=agent, agents=agents)
+
+
+@pages_bp.get("/favicon.ico")
+def favicon():
+    """Some browsers and tools ask for /favicon.ico without reading the page's <link rel="icon">."""
+    return send_from_directory(current_app.static_folder, "favicon.ico", max_age=86400)
