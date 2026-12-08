@@ -2,7 +2,6 @@
 
 POST /api/chat                            send a message, get the agent's reply
 GET  /api/sessions/<session_id>/messages  a session's chat history
-GET  /api/health                          health check for load balancers / uptime monitors
 """
 
 import re
@@ -13,7 +12,6 @@ from flask import Blueprint, current_app, jsonify, request
 from core import chat_service
 from core.chat_service import ChatError
 from database import repository
-from database.connection import get_db
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -24,12 +22,6 @@ HISTORY_PAGE_SIZE = 100
 @api_bp.errorhandler(ChatError)
 def chat_error(exc: ChatError):
     return jsonify(error=exc.message), exc.status_code
-
-
-@api_bp.get("/health")
-def health():
-    get_db().execute("SELECT 1")
-    return jsonify(status="ok")
 
 
 @api_bp.post("/chat")

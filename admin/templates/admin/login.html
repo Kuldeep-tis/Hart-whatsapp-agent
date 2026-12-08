@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<section class="card login-card">
+  <h1>HART Admin</h1>
+  <p class="muted">Log in to manage hotels and their chat agents.</p>
+
+  {% if not configured %}
+  <div class="flash flash--error">
+    Admin login is not set up. Add <code>ADMIN_ID</code> and <code>ADMIN_PASSWORD</code> to the
+    <code>.env</code> file and restart the server.
+  </div>
+  {% else %}
+    {% if error %}<div class="flash flash--error" role="alert">{{ error }}</div>{% endif %}
+
+    <form method="post" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="field">
+        <span>Admin ID</span>
+        <input type="text" name="admin_id" value="{{ admin_id_value or '' }}" autocomplete="username" required autofocus>
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Log in</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}
