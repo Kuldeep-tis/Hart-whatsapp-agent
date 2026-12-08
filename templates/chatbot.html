@@ -1,0 +1,44 @@
+{# Chat widget, included by index.html. Needs `agent`; logic lives in static/js/chatbot.js. #}
+<div id="chatbot" class="chatbot"
+     data-agent-id="{{ agent.id }}"
+     data-agent-name="{{ agent.name }}"
+     data-hotel-name="{{ agent.hotel_name }}">
+
+  <button type="button" class="chat-launcher" data-chat-open aria-label="Chat with {{ agent.name }}">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+      <path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/>
+    </svg>
+  </button>
+
+  <section class="chat-panel" role="dialog" aria-label="Chat with {{ agent.name }}" hidden>
+    <header class="chat-header">
+      <div class="chat-avatar" aria-hidden="true">{{ agent.name[:1] }}</div>
+      <div class="chat-title">
+        <strong>{{ agent.name }}</strong>
+        <span>{{ agent.hotel_name }}</span>
+      </div>
+      <button type="button" class="chat-icon-btn" data-chat-reset title="Start a new chat" aria-label="Start a new chat">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+        </svg>
+      </button>
+      <button type="button" class="chat-icon-btn" data-chat-close title="Close" aria-label="Close chat">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="chat-messages" aria-live="polite"></div>
+
+    <form class="chat-form">
+      <textarea name="message" rows="1" maxlength="{{ config.CHAT_MAX_MESSAGE_CHARS }}"
+                placeholder="Type your message…" aria-label="Your message" required></textarea>
+      <button type="submit" class="chat-send" aria-label="Send">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="currentColor" d="M3 20.5 21 12 3 3.5V10l12 2-12 2z"/>
+        </svg>
+      </button>
+    </form>
+  </section>
+</div>

@@ -1,0 +1,103 @@
+[
+  {
+    "name": "Aria",
+    "hotel_name": "The Grand Horizon Hotel",
+    "is_active": true,
+    "knowledge_base": {
+      "hotel": {
+        "name": "The Grand Horizon Hotel",
+        "type": "5-star beach resort",
+        "address": "Beach Road, Candolim, North Goa, India",
+        "front_desk_phone": "+91 00000 00001 (24 hours)",
+        "email": "stay@grandhorizon.example",
+        "languages_spoken": ["English", "Hindi", "Konkani"]
+      },
+      "check_in_out": {
+        "check_in": "2:00 PM",
+        "check_out": "11:00 AM",
+        "early_check_in": "From 10:00 AM if a room is ready. Free of charge.",
+        "late_check_out": "Until 2:00 PM for INR 1,500, if available. After 2:00 PM a full night is charged."
+      },
+      "rooms": [
+        { "type": "Deluxe Room", "size": "32 sq m", "beds": "1 king or 2 twin", "max_guests": 3, "view": "Garden", "price_per_night": "from INR 7,500" },
+        { "type": "Sea View Room", "size": "36 sq m", "beds": "1 king", "max_guests": 3, "view": "Sea, private balcony", "price_per_night": "from INR 10,500" },
+        { "type": "Family Suite", "size": "60 sq m", "beds": "1 king + 2 twin", "max_guests": 5, "view": "Pool", "price_per_night": "from INR 16,000" }
+      ],
+      "included_in_every_room": ["Free Wi-Fi", "Breakfast buffet for registered guests", "Air conditioning", "Smart TV", "Tea and coffee maker", "Mini fridge", "In-room safe"],
+      "amenities": {
+        "swimming_pool": "Outdoor infinity pool, 7:00 AM to 8:00 PM. Towels at the pool deck.",
+        "gym": "Open 24 hours, key-card access.",
+        "spa": "Horizon Spa, 10:00 AM to 9:00 PM. Booking recommended (dial 7 from your room).",
+        "kids_club": "Ages 4 to 12, 9:00 AM to 6:00 PM, free.",
+        "parking": "Free, on site.",
+        "laundry": "Same-day service if handed in before 10:00 AM."
+      },
+      "dining": [
+        { "name": "Tidewater", "cuisine": "All-day multi-cuisine", "hours": "6:30 AM to 11:00 PM", "note": "Breakfast buffet 7:00 AM to 10:30 AM" },
+        { "name": "Saffron Coast", "cuisine": "Goan and Indian", "hours": "7:00 PM to 11:30 PM" },
+        { "name": "Room service", "hours": "24 hours", "note": "Dial 9 from your room" }
+      ],
+      "policies": {
+        "cancellation": "Free cancellation up to 48 hours before arrival. Later cancellations or no-shows are charged one night.",
+        "id_required": "Government photo ID for every adult guest at check-in. Foreign nationals: passport and valid visa.",
+        "payment": "Cards, UPI and cash (INR). A refundable deposit of INR 5,000 is taken at check-in.",
+        "children": "Children under 6 stay free using existing beds. Extra bed INR 2,000 per night.",
+        "pets": "Pets are not allowed, except service animals.",
+        "smoking": "All rooms are non-smoking. A cleaning fee of INR 5,000 applies. Smoking is allowed in the garden smoking zone.",
+        "visitors": "Visitors must register at the front desk and may not stay in rooms after 10:00 PM.",
+        "quiet_hours": "10:00 PM to 7:00 AM."
+      },
+      "transport": {
+        "airport": "Goa International Airport (Dabolim), about 45 km, around 1 hour 15 minutes.",
+        "airport_transfer": "INR 3,000 each way by sedan. Book at least 24 hours ahead.",
+        "nearest_beach": "Candolim Beach, a 3-minute walk."
+      },
+      "faqs": [
+        { "q": "Is breakfast included?", "a": "Yes, the breakfast buffet at Tidewater is included for all registered guests." },
+        { "q": "Can I store luggage after check-out?", "a": "Yes, free luggage storage at the front desk on your check-out day." },
+        { "q": "Do you have a doctor on call?", "a": "Yes, a doctor on call 24 hours. Contact the front desk." }
+      ]
+    }
+  },
+  {
+    "name": "Kabir",
+    "hotel_name": "Maple Leaf Residency",
+    "is_active": true,
+    "knowledge_base": {
+      "hotel": {
+        "name": "Maple Leaf Residency",
+        "type": "4-star business hotel",
+        "address": "Outer Ring Road, Bellandur, Bengaluru, India",
+        "front_desk_phone": "+91 00000 00002 (24 hours)",
+        "email": "frontdesk@mapleleaf.example"
+      },
+      "check_in_out": {
+        "check_in": "12:00 PM",
+        "check_out": "12:00 PM",
+        "early_check_in_and_late_check_out": "Free for 2 hours if available. Longer is charged at 50% of the room rate."
+      },
+      "rooms": [
+        { "type": "Executive Room", "beds": "1 queen", "max_guests": 2, "price_per_night": "from INR 5,200" },
+        { "type": "Business Suite", "beds": "1 king, separate work area", "max_guests": 2, "price_per_night": "from INR 8,400" }
+      ],
+      "included_in_every_room": ["Free high-speed Wi-Fi", "Breakfast", "Work desk", "Iron and ironing board", "Daily newspaper on request"],
+      "amenities": {
+        "business_centre": "Open 24 hours, free printing up to 20 pages a day.",
+        "meeting_rooms": "Two rooms for 10 and 30 people. Book through the front desk.",
+        "gym": "6:00 AM to 10:00 PM.",
+        "parking": "Free basement parking, valet available.",
+        "airport_shuttle": "INR 1,800 each way, book 12 hours ahead."
+      },
+      "dining": [
+        { "name": "The Maple Cafe", "cuisine": "South Indian and continental", "hours": "6:00 AM to 11:00 PM" }
+      ],
+      "policies": {
+        "cancellation": "Free cancellation up to 24 hours before arrival. Later cancellations are charged one night.",
+        "id_required": "Government photo ID for every guest at check-in.",
+        "payment": "Cards, UPI and corporate billing for registered companies.",
+        "pets": "Not allowed.",
+        "smoking": "Non-smoking hotel."
+      }
+    }
+  }
+]

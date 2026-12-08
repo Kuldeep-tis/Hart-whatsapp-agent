@@ -1,0 +1,11 @@
+# Secrets
+.env
+
+# Runtime data (SQLite database lives here)
+instance/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

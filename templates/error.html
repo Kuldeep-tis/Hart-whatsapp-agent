@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ code }} · Guest Support</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+  <main class="hero">
+    <p class="eyebrow">Error {{ code }}</p>
+    <h1>Something isn't right</h1>
+    <p class="lead">{{ message }}</p>
+    <a class="btn-primary" href="{{ url_for('pages.index') }}">Back to home</a>
+  </main>
+</body>
+</html>

@@ -1,0 +1,104 @@
+/* Page layout: header + hero. The chat widget has its own file (chatbot.css). */
+
+:root {
+  --navy: #13283d;
+  --navy-soft: #1f3a55;
+  --gold: #c49a4a;
+  --cream: #f7f4ee;
+  --text: #1d2430;
+  --muted: #5d6675;
+  --radius: 14px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--text);
+  background: linear-gradient(160deg, var(--cream) 0%, #ece5d8 100%);
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px clamp(20px, 5vw, 64px);
+  background: var(--navy);
+  color: #fff;
+}
+
+.brand {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.hotel-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.hotel-switch select,
+.hotel-switch button {
+  font: inherit;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: var(--navy-soft);
+  color: #fff;
+}
+
+.hotel-switch button { cursor: pointer; }
+
+.hero {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: clamp(64px, 14vh, 140px) 24px 96px;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  color: var(--gold);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  margin: 0 0 16px;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  line-height: 1.1;
+  color: var(--navy);
+}
+
+.lead {
+  margin: 0 0 32px;
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.btn-primary {
+  display: inline-block;
+  padding: 14px 26px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-primary:hover { background: var(--navy-soft); }
+.btn-primary:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }

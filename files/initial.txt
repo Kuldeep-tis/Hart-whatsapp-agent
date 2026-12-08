@@ -1,0 +1,70 @@
+phase 1 -  basic chat agent app 
+
+stage 1 : 
+
+app.py 
+
+flask  app 
+
+in app,py 
+
+
+
+
+on  / route a index page open 
+
+
+then in tmepaltes we haev index.jhtlm and chatbot .html in and the chatobot.html is imaported inthe idnmex.html 
+
+
+we use the gemign api key from .env
+
+
+
+we need a chat agent which answeer user queries --- 
+this agent is  cusotmer support agent for a paricyarl hotel 
+
+the hotle deials are dyanmic --
+
+like whih hoetl what deials  are , what rules are ,   we get this all form  knowledge_base.json or txt or somehing or frmo db sqlite 
+
+lets use an salite db in whci we regsite the chat agtne  --- 
+
+liek chat agent id chat agent name 
+chat agent knwlege box 
+assosiates hotel 
+liek this we cna ahve a tbale 
+
+
+
+
+so the base ic info of the hotel is in knowledge_base. column ofnthe db 
+
+
+wehave we have separte coomon systme indtration in another file hardcde which say like do nto use bad wor dbe polite nad have the cusotme intravcuie narie to talk ytou are cusotme suppoer epxert aegent  .. 
+
+
+
+
+
+
+--------------------------------------------------
+
+
+stag2 -- 
+
+
+we need one more tabl which sotre gues wiuse or seeion wise chat hsitpyr what user is talkgin wiht teh catht agent 
+
+
+---------------------
+
+make sure to havet the clean folder sturecure celan code simaple code and opsitmaizes adn fast code  ---
+
+
+in env use the gemign api key and the lsit of model 
+also fallback model if aone eroro then hti with new  --
+
+
+lets 
+

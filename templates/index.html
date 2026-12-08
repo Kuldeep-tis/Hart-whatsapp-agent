@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ agent.hotel_name }} · Guest Support</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/chatbot.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <span class="brand">{{ agent.hotel_name }}</span>
+
+    {% if agents|length > 1 %}
+    <form class="hotel-switch" method="get" action="{{ url_for('pages.index') }}">
+      <label for="hotel-select">Hotel</label>
+      <select id="hotel-select" name="agent">
+        {% for item in agents %}
+        <option value="{{ item.id }}" {% if item.id == agent.id %}selected{% endif %}>{{ item.hotel_name }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Switch</button>
+    </form>
+    {% endif %}
+  </header>
+
+  <main class="hero">
+    <p class="eyebrow">Guest support · 24/7</p>
+    <h1>Welcome to {{ agent.hotel_name }}</h1>
+    <p class="lead">
+      Questions about rooms, check-in, dining or hotel rules?
+      {{ agent.name }}, our guest support assistant, replies in seconds.
+    </p>
+    <button type="button" class="btn-primary" data-chat-open>Chat with {{ agent.name }}</button>
+  </main>
+
+  {% include "chatbot.html" %}
+
+  <script src="{{ url_for('static', filename='js/chatbot.js') }}" defer></script>
+</body>
+</html>
