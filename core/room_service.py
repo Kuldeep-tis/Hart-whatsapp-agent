@@ -104,37 +104,42 @@ def availability(agent_id: int, check_in: str, check_out: str, rooms: int = 1, r
     }
 
 
-def prices(agent_id: int, check_in: str, check_out: str, adults: int, children: int = 0,
+def prices(agent_id: int, check_in: str, check_out: str, adults: int = 0, children: int = 0,
            room_type: str = "") -> dict:
-    """Prices only for room types that are free for the whole stay, so a sold-out room is never quoted."""
+    """Prices only for room types that are free for the whole stay, so a sold-out room is never quoted.
+
+    Prices are per room. adults = 0 means the guest has not said how many people are coming yet.
+    """
     first, last = _parse_stay(check_in, check_out)
-    if adults < 1 or children < 0:
-        raise StayError("There must be at least 1 adult, and children cannot be negative.")
+    if adults < 0 or children < 0:
+        raise StayError("The number of adults and children cannot be negative.")
+    guests_known = adults > 0
 
     results = []
     for t, nights in _matching(calendar(agent_id, first, last), room_type):
-        result = {
-            "room_type": t["name"],
-            "fits_guests_in_one_room": adults <= t["max_adults"] and children <= t["max_children"],
-            "max_adults": t["max_adults"],
-            "max_children": t["max_children"],
-            "available": min(n.rooms_available for n in nights) > 0,
-        }
+        result = {"room_type": t["name"], "max_adults": t["max_adults"], "max_children": t["max_children"]}
+        if guests_known:
+            result["fits_guests_in_one_room"] = adults <= t["max_adults"] and children <= t["max_children"]
+        result["available"] = min(n.rooms_available for n in nights) > 0
         if result["available"]:
             result["price_per_night"] = {n.date: _money(n.price) for n in nights}
             result["total_price_per_room"] = _money(sum(n.price for n in nights))
         else:
             result["sold_out_on"] = [n.date for n in nights if n.rooms_available == 0]
         results.append(result)
-    return {
+    answer = {
         "currency": CURRENCY,
         "check_in": check_in,
         "check_out": check_out,
         "nights": len(nights_between(first, last)),
-        "adults": adults,
-        "children": children,
         "room_types": results,
     }
+    if guests_known:
+        answer.update(adults=adults, children=children)
+    else:
+        answer["guests"] = ("Not given yet. Prices are per room: give them, then ask the guest how many "
+                            "adults and children are coming, to check the room fits.")
+    return answer
 
 
 # ---------- Helpers ----------

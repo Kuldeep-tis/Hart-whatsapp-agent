@@ -118,9 +118,18 @@ def test_sold_out_room_has_no_price_to_quote(hotel):
     assert suite["available"] is True
 
 
-def test_prices_need_at_least_one_adult(hotel):
-    with pytest.raises(StayError, match="at least 1 adult"):
-        room_service.prices(hotel["id"], day(1), day(2), adults=0)
+def test_prices_without_guest_count_tell_the_model_to_ask(hotel):
+    result = room_service.prices(hotel["id"], day(1), day(2))
+    assert "ask the guest how many adults and children" in result["guests"]
+    assert "adults" not in result
+    deluxe = result["room_types"][0]
+    assert deluxe["total_price_per_room"] == 6000
+    assert "fits_guests_in_one_room" not in deluxe   # unknown until the guest says
+
+
+def test_negative_guest_count_is_an_error(hotel):
+    with pytest.raises(StayError, match="cannot be negative"):
+        room_service.prices(hotel["id"], day(1), day(2), adults=-1)
 
 
 # ---------- room type filter ----------

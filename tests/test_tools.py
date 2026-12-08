@@ -36,7 +36,7 @@ def test_gemini_reads_names_parameters_and_docstrings():
     assert not (room_types.parameters and room_types.parameters.properties)
     assert availability.parameters.required == ["check_in", "check_out"]
     assert set(availability.parameters.properties) == {"check_in", "check_out", "rooms", "room_type"}
-    assert prices.parameters.required == ["check_in", "check_out", "adults"]   # never assume the guest count
+    assert prices.parameters.required == ["check_in", "check_out"]
     assert set(prices.parameters.properties) == {"check_in", "check_out", "adults", "children", "room_type"}
     # The docstring survives functools.wraps: it's how Gemini knows when to use the tool.
     assert "available for certain dates" in availability.description
