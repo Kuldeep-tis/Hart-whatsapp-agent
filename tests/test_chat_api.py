@@ -58,13 +58,14 @@ def test_unknown_session_starts_a_new_one(send):
     assert send("Hi", session_id=unknown).get_json()["session_id"] != unknown
 
 
-def test_model_failure_returns_503_and_saves_no_messages(app, send, gemini):
+def test_model_failure_returns_503_and_saves_nothing(app, send, gemini):
     gemini.fail = True
     response = send("Hi")
     assert response.status_code == 503
     assert "try again" in response.get_json()["error"]
     with app.app_context():
         assert get_db().execute("SELECT COUNT(*) FROM chat_messages").fetchone()[0] == 0
+        assert get_db().execute("SELECT COUNT(*) FROM chat_sessions").fetchone()[0] == 0
 
 
 def test_validation_errors(client, send):
@@ -75,6 +76,22 @@ def test_validation_errors(client, send):
     assert client.post("/api/chat", json={"agent_id": "1", "message": "Hi"}).status_code == 400
     assert client.post("/api/chat", data="not json").status_code == 400
     assert client.post("/api/chat", json={"agent_id": 999, "message": "Hi"}).status_code == 404
+    # Too big for SQLite: 400, not a crash.
+    assert client.post("/api/chat", json={"agent_id": 2**63, "message": "Hi"}).status_code == 400
+
+
+def test_message_with_broken_characters_is_400_before_calling_the_model(send, gemini):
+    response = send("hi \ud800")   # a lone surrogate: valid JSON, but not valid text
+    assert response.status_code == 400
+    assert gemini.calls == []
+
+
+def test_card_number_cvv_and_otp_are_hidden_before_saving_and_sending(client, send, gemini):
+    data = send("Charge my card 4111 1111 1111 1111, CVV 123, OTP 482913").get_json()
+    masked = "Charge my card [card number removed], CVV [removed], OTP [removed]"
+    assert gemini.calls[0]["message"] == masked
+    history = client.get(f"/api/sessions/{data['session_id']}/messages").get_json()["messages"]
+    assert history[0]["content"] == masked
 
 
 def test_unknown_session_history_is_404(client):
@@ -86,7 +103,9 @@ def test_rate_limit(app, send):
     app.extensions["rate_limiter"] = RateLimiter(max_requests=2)
     assert send("1").status_code == 200
     assert send("2").status_code == 200
-    assert send("3").status_code == 429
+    response = send("3")
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "60"
 
 
 def test_missing_api_key_returns_503(app, send):
@@ -98,3 +117,16 @@ def test_unknown_page_is_friendly_html(client):
     response = client.get("/does-not-exist")
     assert response.status_code == 404
     assert b"Back to home" in response.data
+
+
+def test_api_errors_are_json_even_without_trailing_slash(client):
+    response = client.get("/api")
+    assert response.status_code == 404
+    assert response.is_json
+
+
+def test_security_headers(client):
+    headers = client.get("/does-not-exist").headers
+    assert headers["X-Content-Type-Options"] == "nosniff"
+    assert headers["X-Frame-Options"] == "SAMEORIGIN"
+    assert "script-src 'self'" in headers["Content-Security-Policy"]

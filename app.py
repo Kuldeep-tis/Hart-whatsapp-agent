@@ -8,14 +8,22 @@ import logging
 from flask import Flask, Response, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
+from werkzeug.routing import IntegerConverter
 
 import admin
 from config import Config
 from core.gemini_client import GeminiClient
 from core.rate_limiter import RateLimiter
-from database import connection
+from database import connection, repository
 from routes.api import api_bp
 from routes.pages import pages_bp
+
+
+class IdConverter(IntegerConverter):
+    """<id:name> in a URL: a database id. A number too big for SQLite gives a 404, not a crash."""
+
+    def __init__(self, url_map):
+        super().__init__(url_map, min=1, max=repository.MAX_ID)
 
 
 def create_app(config_overrides: dict | None = None) -> Flask:
@@ -34,6 +42,7 @@ def create_app(config_overrides: dict | None = None) -> Flask:
     app.extensions["gemini"] = _create_gemini_client(app)
     app.extensions["rate_limiter"] = RateLimiter(app.config["CHAT_RATE_LIMIT_PER_MINUTE"], window_seconds=60)
 
+    app.url_map.converters["id"] = IdConverter
     app.register_blueprint(pages_bp)
     app.register_blueprint(api_bp)
     admin.init_app(app)
@@ -82,7 +91,7 @@ def _register_error_handlers(app: Flask) -> None:
     """JSON errors for /api/*, a friendly page for everything else. Never a raw traceback."""
 
     def is_api_request() -> bool:
-        return request.path.startswith("/api/")
+        return request.path == "/api" or request.path.startswith("/api/")
 
     @app.errorhandler(HTTPException)
     def http_error(exc: HTTPException):
@@ -103,6 +112,10 @@ def _add_security_headers(response: Response) -> Response:
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "same-origin")
+    # Only our own script files may run: no inline scripts or handlers, even if some HTML slips through.
+    response.headers.setdefault(
+        "Content-Security-Policy", "script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+    )
     return response
 
 

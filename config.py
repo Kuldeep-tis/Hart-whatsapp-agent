@@ -55,6 +55,6 @@ class Config:
     GEMINI_MAX_OUTPUT_TOKENS = _env_int("GEMINI_MAX_OUTPUT_TOKENS", 1024)
 
     # --- Chat ---
-    CHAT_HISTORY_LIMIT = _env_int("CHAT_HISTORY_LIMIT", 20)          # past messages sent to the model
+    CHAT_HISTORY_LIMIT = _env_int("CHAT_HISTORY_LIMIT", 40)          # past messages sent to the model
     CHAT_MAX_MESSAGE_CHARS = _env_int("CHAT_MAX_MESSAGE_CHARS", 2000)
     CHAT_RATE_LIMIT_PER_MINUTE = _env_int("CHAT_RATE_LIMIT_PER_MINUTE", 20)  # per IP, per server process

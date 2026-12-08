@@ -17,6 +17,12 @@
     hotel: root.dataset.hotelName,
   };
   const SESSION_KEY = `hart.session.${agent.id}`;
+  // Shown under the greeting of a new chat; one click asks the question.
+  const SUGGESTED_QUESTIONS = [
+    "What room types do you have?",
+    "What are the check-in and check-out times?",
+    "What dining options do you have?",
+  ];
 
   const launcher = root.querySelector(".chat-launcher");
   const panel = root.querySelector(".chat-panel");
@@ -32,6 +38,10 @@
 
   // ---------- Events ----------
   document.querySelectorAll("[data-chat-open]").forEach((el) => el.addEventListener("click", openChat));
+  // Question buttons on the page: open the chat and ask that question.
+  document.querySelectorAll("[data-chat-ask]").forEach((el) => {
+    el.addEventListener("click", () => ask(el.dataset.chatAsk));
+  });
   root.querySelector("[data-chat-close]").addEventListener("click", closeChat);
   root.querySelector("[data-chat-reset]").addEventListener("click", startNewChat);
   form.addEventListener("submit", (event) => {
@@ -67,13 +77,25 @@
     localStorage.removeItem(SESSION_KEY);
     messageList.replaceChildren();
     showGreeting();
+    showSuggestions();
     input.focus();
+  }
+
+  async function ask(question) {
+    await openChat();
+    if (busy) return;   // still waiting for a reply: leave the guest's text box alone
+    input.value = question;
+    sendMessage();
   }
 
   // ---------- Server calls ----------
   async function loadHistory() {
     showGreeting();
-    if (!sessionId) return;
+    if (sessionId) await addSavedMessages();
+    if (messageList.childElementCount === 1) showSuggestions();   // only the greeting so far
+  }
+
+  async function addSavedMessages() {
     try {
       const response = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/messages`);
       if (response.status === 404) return forgetSession();
@@ -90,6 +112,7 @@
     if (!text || busy) return;
 
     setBusy(true);
+    messageList.querySelector(".chat-suggestions")?.remove();
     addMessage("user", text);
     input.value = "";
     resizeInput();
@@ -140,6 +163,21 @@
     return bubble;
   }
 
+  function showSuggestions() {
+    const list = document.createElement("div");
+    list.className = "chat-suggestions";
+    SUGGESTED_QUESTIONS.forEach((question) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "chat-suggestion";
+      button.textContent = question;
+      button.addEventListener("click", () => ask(question));
+      list.append(button);
+    });
+    messageList.append(list);
+    scrollToBottom();
+  }
+
   function showTyping() {
     const bubble = addMessage("assistant", "");
     bubble.classList.add("chat-typing");
@@ -149,10 +187,22 @@
     return bubble;
   }
 
-  /** Escape all HTML, then turn **bold** into <strong>. Nothing else is allowed through. */
+  /**
+   * Escape all HTML, then add back only: **bold** as <strong>, and emails and phone numbers as links.
+   * The patterns match escaped text, so they can never let a tag through.
+   */
   function formatReply(text) {
     const escaped = text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-    return escaped.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    return escaped
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      // Emails and phone numbers in one pass, so digits inside an email never become a phone link.
+      .replace(/([\w.+-]+@[\w-]+(?:\.[\w-]+)+)|(\+?\d[\d -]{7,}\d)/g, (match, email) => {
+        if (email) return `<a href="mailto:${email}">${email}</a>`;
+        // A phone number has 10+ digits; "4500 - 6000" is a range of prices, not a number to call.
+        const digits = match.replace(/\D/g, "");
+        if (digits.length < 10 || match.includes(" - ")) return match;
+        return `<a href="tel:${match.startsWith("+") ? "+" : ""}${digits}">${match}</a>`;
+      });
   }
 
   function setBusy(value) {

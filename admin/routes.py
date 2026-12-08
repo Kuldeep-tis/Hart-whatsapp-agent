@@ -25,11 +25,14 @@ admin_bp = Blueprint(
 )
 
 PUBLIC_ENDPOINTS = {"admin.login", "admin.static"}   # everything else needs a logged-in admin
+# A 200,000-character knowledge base in Hindi is about 1.8 MB once form-encoded (the app default is 512 KB).
+MAX_ADMIN_REQUEST_BYTES = 4 * 1024 * 1024
 DUPLICATE_AGENT = "This hotel already has an agent with this name."
 
 
 @admin_bp.before_request
 def protect_admin_pages():
+    request.max_content_length = request.max_form_memory_size = MAX_ADMIN_REQUEST_BYTES
     if request.method == "POST":
         auth.check_csrf()
     if request.endpoint not in PUBLIC_ENDPOINTS and not auth.current_admin():
@@ -103,7 +106,7 @@ def new_hotel():
     return render_template("admin/hotel_form.html", form=form, agent_id=None), 400
 
 
-@admin_bp.route("/hotels/<int:agent_id>/edit", methods=["GET", "POST"])
+@admin_bp.route("/hotels/<id:agent_id>/edit", methods=["GET", "POST"])
 def edit_hotel(agent_id: int):
     agent = _get_agent_or_404(agent_id)
     if request.method != "POST":   # GET (and HEAD) show the form
@@ -121,7 +124,7 @@ def edit_hotel(agent_id: int):
     return render_template("admin/hotel_form.html", form=form, agent_id=agent_id), 400
 
 
-@admin_bp.post("/hotels/<int:agent_id>/toggle")
+@admin_bp.post("/hotels/<id:agent_id>/toggle")
 def toggle_hotel(agent_id: int):
     agent = _get_agent_or_404(agent_id)
     turn_on = not agent["is_active"]

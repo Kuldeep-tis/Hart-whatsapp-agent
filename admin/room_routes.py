@@ -12,11 +12,11 @@ from datetime import date, timedelta
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
-from admin.forms import DateOverrideForm, RoomTypeForm
+from admin.forms import DateOverrideForm, RoomTypeForm, parse_date
 from core import room_service
 from database import repository
 
-rooms_bp = Blueprint("rooms", __name__, url_prefix="/hotels/<int:agent_id>/rooms")
+rooms_bp = Blueprint("rooms", __name__, url_prefix="/hotels/<id:agent_id>/rooms")
 
 CALENDAR_DAYS = 14
 DUPLICATE_ROOM_TYPE = "This hotel already has a room type with this name."
@@ -25,7 +25,7 @@ DUPLICATE_ROOM_TYPE = "This hotel already has a room type with this name."
 @rooms_bp.get("/")
 def index(agent_id: int):
     hotel = _hotel_or_404(agent_id)
-    start = request.args.get("start", type=date.fromisoformat) or date.today()
+    start = request.args.get("start", type=parse_date) or date.today()
     last = start + timedelta(days=CALENDAR_DAYS - 1)
     date_form = DateOverrideForm(first_night=start.isoformat(), last_night=last.isoformat())
     return _rooms_page(hotel, start, date_form)
@@ -49,7 +49,7 @@ def new_room_type(agent_id: int):
     return render_template("admin/room_type_form.html", hotel=hotel, form=form, room_type_id=None), 400
 
 
-@rooms_bp.route("/<int:room_type_id>/edit", methods=["GET", "POST"])
+@rooms_bp.route("/<id:room_type_id>/edit", methods=["GET", "POST"])
 def edit_room_type(agent_id: int, room_type_id: int):
     hotel = _hotel_or_404(agent_id)
     room_type = _room_type_or_404(agent_id, room_type_id)
@@ -69,7 +69,7 @@ def edit_room_type(agent_id: int, room_type_id: int):
     return render_template("admin/room_type_form.html", hotel=hotel, form=form, room_type_id=room_type_id), 400
 
 
-@rooms_bp.post("/<int:room_type_id>/delete")
+@rooms_bp.post("/<id:room_type_id>/delete")
 def delete_room_type(agent_id: int, room_type_id: int):
     room_type = _room_type_or_404(agent_id, room_type_id)
     repository.delete_room_type(room_type_id)

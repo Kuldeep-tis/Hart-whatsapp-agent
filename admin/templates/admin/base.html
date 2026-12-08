@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>{% block title %}Admin{% endblock %} · HART Admin</title>
   <link rel="stylesheet" href="{{ url_for('admin.static', filename='admin.css') }}">
+  <script src="{{ url_for('admin.static', filename='admin.js') }}" defer></script>
 </head>
 <body>
   {% if admin_id %}

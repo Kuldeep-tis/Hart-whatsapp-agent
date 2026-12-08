@@ -47,19 +47,20 @@ def build_tools(agent_id: int) -> list[Callable]:
         """
         return room_service.availability(agent_id, check_in, check_out, rooms, room_type)
 
-    def get_room_prices(check_in: str, check_out: str, adults: int = 2, children: int = 0,
+    def get_room_prices(check_in: str, check_out: str, adults: int, children: int = 0,
                         room_type: str = "") -> dict:
-        """Get the price per night and the total price of a stay for each room type, and
-        whether the guests fit in one room.
+        """Get the price per night and the total price of a stay for each room type that is
+        free for the whole stay, and whether the guests fit in one room.
 
         Use this when the guest asks how much a room or a stay costs for certain dates.
-        If the guest has not given both dates yet, ask for them before using this tool.
+        If the guest has not given both dates and the number of guests yet, ask for them
+        before using this tool.
 
         Args:
             check_in: Arrival date, YYYY-MM-DD.
             check_out: Departure date, YYYY-MM-DD (after check_in).
-            adults: Number of adults. Default 2.
-            children: Number of children. Default 0.
+            adults: Number of adults, as the guest said.
+            children: Number of children. 0 when the guest mentions no children.
             room_type: Optional. Only this room type, e.g. "Suite". Empty = all room types.
         """
         return room_service.prices(agent_id, check_in, check_out, adults, children, room_type)

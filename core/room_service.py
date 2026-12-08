@@ -9,6 +9,7 @@ The admin can override both for specific nights. For any night:
 A stay from check_in to check_out covers the nights check_in ... check_out - 1.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -16,6 +17,7 @@ from database import repository
 
 CURRENCY = "INR"
 MAX_NIGHTS = 30
+DATE_FORMAT = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class StayError(ValueError):
@@ -89,7 +91,10 @@ def availability(agent_id: int, check_in: str, check_out: str, rooms: int = 1, r
     results = []
     for t, nights in _matching(calendar(agent_id, first, last), room_type):
         free = min(n.rooms_available for n in nights)   # the busiest night decides
-        results.append({"room_type": t["name"], "rooms_available": free, "available": free >= rooms})
+        result = {"room_type": t["name"], "rooms_available": free, "available": free >= rooms}
+        if free < rooms:
+            result["not_enough_rooms_on"] = [n.date for n in nights if n.rooms_available < rooms]
+        results.append(result)
     return {
         "check_in": check_in,
         "check_out": check_out,
@@ -99,23 +104,28 @@ def availability(agent_id: int, check_in: str, check_out: str, rooms: int = 1, r
     }
 
 
-def prices(agent_id: int, check_in: str, check_out: str, adults: int = 2, children: int = 0,
+def prices(agent_id: int, check_in: str, check_out: str, adults: int, children: int = 0,
            room_type: str = "") -> dict:
+    """Prices only for room types that are free for the whole stay, so a sold-out room is never quoted."""
     first, last = _parse_stay(check_in, check_out)
     if adults < 1 or children < 0:
         raise StayError("There must be at least 1 adult, and children cannot be negative.")
 
     results = []
     for t, nights in _matching(calendar(agent_id, first, last), room_type):
-        results.append({
+        result = {
             "room_type": t["name"],
             "fits_guests_in_one_room": adults <= t["max_adults"] and children <= t["max_children"],
             "max_adults": t["max_adults"],
             "max_children": t["max_children"],
             "available": min(n.rooms_available for n in nights) > 0,
-            "price_per_night": {n.date: _money(n.price) for n in nights},
-            "total_price_per_room": _money(sum(n.price for n in nights)),
-        })
+        }
+        if result["available"]:
+            result["price_per_night"] = {n.date: _money(n.price) for n in nights}
+            result["total_price_per_room"] = _money(sum(n.price for n in nights))
+        else:
+            result["sold_out_on"] = [n.date for n in nights if n.rooms_available == 0]
+        results.append(result)
     return {
         "currency": CURRENCY,
         "check_in": check_in,
@@ -131,10 +141,7 @@ def prices(agent_id: int, check_in: str, check_out: str, adults: int = 2, childr
 
 def _parse_stay(check_in: str, check_out: str) -> tuple[date, date]:
     """Check the dates; return (first night, last night)."""
-    try:
-        arrival, departure = date.fromisoformat(check_in), date.fromisoformat(check_out)
-    except (TypeError, ValueError):
-        raise StayError("Dates must be in YYYY-MM-DD format.") from None
+    arrival, departure = _parse_date("check_in", check_in), _parse_date("check_out", check_out)
     if arrival < date.today():
         raise StayError(f"check_in {check_in} is in the past. Today is {date.today().isoformat()}.")
     if departure <= arrival:
@@ -142,6 +149,15 @@ def _parse_stay(check_in: str, check_out: str) -> tuple[date, date]:
     if (departure - arrival).days > MAX_NIGHTS:
         raise StayError(f"Stays can be at most {MAX_NIGHTS} nights here. Ask the guest to contact the front desk.")
     return arrival, departure - timedelta(days=1)
+
+
+def _parse_date(name: str, value: str) -> date:
+    if not isinstance(value, str) or not DATE_FORMAT.fullmatch(value):
+        raise StayError("Dates must be in YYYY-MM-DD format.")
+    try:
+        return date.fromisoformat(value)
+    except ValueError:   # e.g. 2027-02-30
+        raise StayError(f"{name} {value} is not a real date. Ask the guest which date they mean.") from None
 
 
 def _matching(rooms: list[tuple], room_type: str) -> list[tuple]:

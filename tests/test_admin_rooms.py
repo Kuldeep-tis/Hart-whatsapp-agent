@@ -157,6 +157,28 @@ def test_other_hotels_room_type_is_404(app, admin_client, hotels):
     assert room_ids(app, b) == [b_room]
 
 
+def test_delete_confirmation_is_safe_for_any_room_name(admin_client, hotels):
+    a, _ = hotels
+    add_room(admin_client, a, name="King's Suite');alert(1);//")
+    page = admin_client.get(f"/admin/hotels/{a}/rooms/").get_data(as_text=True)
+    assert "onsubmit" not in page   # no inline JS; admin.js reads data-confirm
+    assert 'data-confirm="Delete King&#39;s Suite&#39;);alert(1);// and all' in page
+
+
+def test_huge_room_type_id_is_404(admin_client, hotels):
+    a, _ = hotels
+    assert admin_client.get(f"/admin/hotels/{a}/rooms/{2**64}/edit").status_code == 404
+
+
+@pytest.mark.parametrize("start", ["9999-12-31", "0001-01-01", "not-a-date"])
+def test_calendar_start_out_of_range_shows_today(admin_client, hotels, start):
+    a, _ = hotels
+    add_room(admin_client, a)
+    response = admin_client.get(f"/admin/hotels/{a}/rooms/?start={start}")
+    assert response.status_code == 200
+    assert date.today().strftime("%d %b") in response.get_data(as_text=True)
+
+
 def test_hotels_list_shows_room_count(admin_client, hotels):
     a, _ = hotels
     add_room(admin_client, a)
@@ -201,6 +223,7 @@ def test_calendar_shows_saved_values(admin_client, room):
     (in_days(1), in_days(2), "", "", "Enter a price, a number of rooms, or both"),
     (in_days(5), in_days(2), "9000", "", "The last night must be on or after the first night"),
     (in_days(1), in_days(400), "9000", "", "Choose at most 366 nights at a time"),
+    ("9999-12-31", "9999-12-31", "9000", "", "Choose a date between 2000 and 2099"),
 ])
 def test_date_form_validation(app, admin_client, room, first, last, price, rooms, message):
     hotel_id, room_id = room

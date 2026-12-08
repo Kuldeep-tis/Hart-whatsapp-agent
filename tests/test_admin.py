@@ -108,6 +108,26 @@ def test_unknown_hotel_is_404(admin_client):
     assert admin_client.get("/admin/hotels/999/edit").status_code == 404
 
 
+def test_non_ascii_csrf_token_is_rejected_not_a_crash(client):
+    with client.session_transaction() as session:
+        session["csrf_token"] = "test-csrf-token"
+    response = client.post("/admin/login", data={"csrf_token": "é", "admin_id": ADMIN_ID, "password": ADMIN_PASSWORD})
+    assert response.status_code == 400
+
+
+def test_id_too_big_for_the_database_is_404(admin_client):
+    huge = 2**64
+    assert admin_client.get(f"/admin/hotels/{huge}/edit").status_code == 404
+    assert admin_client.get(f"/admin/hotels/{huge}/rooms/").status_code == 404
+    assert admin_post(admin_client, f"/admin/hotels/{huge}/toggle").status_code == 404
+
+
+def test_long_hindi_knowledge_base_can_be_saved(admin_client, gemini):
+    # 150,000 Devanagari characters are about 1.35 MB once form-encoded: more than the 512 KB API limit.
+    response = admin_post(admin_client, "/admin/hotels/new", {**NEW_HOTEL, "knowledge_base": "क" * 150_000})
+    assert response.status_code == 302
+
+
 def test_head_request_is_not_a_login_attempt(app, client):
     app.extensions["admin_login_limiter"] = RateLimiter(max_requests=1, window_seconds=300)
     assert client.head("/admin/login").status_code == 200
