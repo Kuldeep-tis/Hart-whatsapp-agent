@@ -6,15 +6,22 @@ generate() tries the models in order until one of them answers:
 
 Any error (model busy, out of quota, retired, timeout, network, empty answer) moves on
 to the next model. Only a rejected API key stops at once, because every model would fail.
+
+Tools (core/tools.py) are plain Python functions. When the model asks for one, the SDK runs
+it and sends the result back by itself ("automatic function calling"), then the model
+writes the final reply. Tools only read data, so a fallback model can safely redo them.
 """
 
 import logging
 from dataclasses import dataclass
+from typing import Callable
 
 from google import genai
 from google.genai import errors, types
 
 logger = logging.getLogger(__name__)
+
+MAX_TOOL_CALLS = 5   # per reply: enough for e.g. room types + availability + prices
 
 
 @dataclass(frozen=True)
@@ -52,13 +59,17 @@ class GeminiClient:
             http_options=types.HttpOptions(api_version="v1beta", timeout=timeout_seconds * 1000),
         )
 
-    def generate(self, system_instruction: str, history: list, message: str) -> LLMReply:
-        """Reply to `message`, given the earlier `history` [{"role", "content"}, ...]."""
+    def generate(self, system_instruction: str, history: list, message: str,
+                 tools: list[Callable] | None = None) -> LLMReply:
+        """Reply to `message`, given the earlier `history` [{"role", "content"}, ...] and optional tools."""
         config = types.GenerateContentConfig(
             system_instruction=system_instruction,
             temperature=self.temperature,
             max_output_tokens=self.max_output_tokens,
-            automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),  # no tools used
+            tools=tools or None,
+            automatic_function_calling=types.AutomaticFunctionCallingConfig(
+                disable=not tools, maximum_remote_calls=MAX_TOOL_CALLS
+            ),
         )
         contents = to_contents(history, message)
 

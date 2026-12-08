@@ -6,6 +6,7 @@ POST      /admin/logout
 GET POST  /admin/hotels/new               add a hotel and its knowledge base
 GET POST  /admin/hotels/<id>/edit         edit a hotel
 POST      /admin/hotels/<id>/toggle       switch a hotel's chat on / off
+Rooms pages: see room_routes.py
 """
 
 import logging
@@ -39,6 +40,12 @@ def protect_admin_pages():
 @admin_bp.context_processor
 def template_values():
     return {"csrf_token": auth.csrf_token, "admin_id": auth.current_admin()}
+
+
+@admin_bp.app_template_filter("money")
+def money(amount: float) -> str:
+    """6000 -> "6,000" and 6500.5 -> "6,500.50"."""
+    return f"{amount:,.0f}" if float(amount).is_integer() else f"{amount:,.2f}"
 
 
 # ---------- Login ----------
@@ -87,12 +94,12 @@ def new_hotel():
     form = HotelForm.from_request(request.form)
     if form.validate():
         try:
-            repository.create_agent(**form.values())
+            agent_id = repository.create_agent(**form.values())
         except sqlite3.IntegrityError:
             form.errors["agent_name"] = DUPLICATE_AGENT
         else:
-            flash(f"{form.hotel_name} was added.", "success")
-            return redirect(url_for("admin.hotels"))
+            flash(f"{form.hotel_name} was added. Next, add its room types.", "success")
+            return redirect(url_for("admin.rooms.index", agent_id=agent_id))
     return render_template("admin/hotel_form.html", form=form, agent_id=None), 400
 
 

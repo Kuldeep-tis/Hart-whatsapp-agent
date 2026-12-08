@@ -41,6 +41,7 @@
           {% if agent.is_active %}
           <a class="btn btn-small" href="{{ url_for('pages.index', agent=agent.id) }}" target="_blank" rel="noopener">Open chat</a>
           {% endif %}
+          <a class="btn btn-small" href="{{ url_for('admin.rooms.index', agent_id=agent.id) }}">Rooms ({{ agent.room_type_count }})</a>
           <a class="btn btn-small" href="{{ url_for('admin.edit_hotel', agent_id=agent.id) }}">Edit</a>
           <form method="post" action="{{ url_for('admin.toggle_hotel', agent_id=agent.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

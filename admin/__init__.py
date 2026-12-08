@@ -2,16 +2,21 @@
 
 Everything for the admin panel lives in this folder:
     auth.py        login (ADMIN_ID / ADMIN_PASSWORD from .env) and form protection
-    forms.py       the hotel form: checks and cleans what the admin typed
-    routes.py      the admin pages
+    forms.py       admin forms: check and clean what the admin typed
+    routes.py      login and hotel pages
+    room_routes.py a hotel's rooms: room types, prices and availability for dates
     templates/     admin HTML pages
     static/        admin CSS
 """
 
 from flask import Flask
 
+from admin.room_routes import rooms_bp
 from admin.routes import admin_bp
 from core.rate_limiter import RateLimiter
+
+# /admin/hotels/<id>/rooms/... : nested, so it shares the admin login check and form protection.
+admin_bp.register_blueprint(rooms_bp)
 
 
 def init_app(app: Flask) -> None:

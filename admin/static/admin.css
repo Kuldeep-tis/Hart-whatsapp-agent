@@ -150,3 +150,40 @@ code { padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, 0.06); }
   .form-row { grid-template-columns: 1fr; }
   .topbar-nav { gap: 12px; font-size: 0.9rem; }
 }
+
+/* ---------- Rooms pages ---------- */
+.eyebrow { margin: 0 0 2px; color: var(--gold); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.small { font-size: 0.85rem; }
+.section { margin-bottom: 20px; }
+.section h2 { margin-bottom: 2px; }
+.section > .muted { margin-top: 0; }
+.section-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.section-header p { margin: 0; }
+.empty-note { margin: 0; }
+.table-scroll { overflow-x: auto; }
+
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+.field select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+}
+.field textarea.short { min-height: 0; font-family: inherit; font-size: inherit; }
+.date-form { margin-top: 16px; }
+
+.btn-danger { color: var(--red); }
+.btn-danger:hover { border-color: var(--red); }
+.pager { display: flex; gap: 6px; }
+
+.calendar th, .calendar td { padding: 8px 10px; white-space: nowrap; text-align: center; }
+.calendar th:first-child, .calendar tbody th { text-align: left; color: var(--text); font-size: 0.9rem; text-transform: none; letter-spacing: 0; }
+.calendar thead th { font-size: 0.75rem; }
+.calendar thead th.weekend { color: var(--gold); }
+.calendar td span { display: block; font-size: 0.85rem; }
+.calendar .rooms-left { color: var(--muted); font-size: 0.78rem; }
+.calendar .sold-out { color: var(--red); font-size: 0.78rem; font-weight: 600; }
+.is-set { padding: 0 4px; border-radius: 4px; background: #fdf3e1; color: #8a5a00 !important; font-weight: 600; }

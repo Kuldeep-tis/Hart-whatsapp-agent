@@ -66,5 +66,23 @@ in env use the gemign api key and the lsit of model
 also fallback model if aone eroro then hti with new  --
 
 
-lets 
+Phase  2 :
+
+
+now the inatial gemeantiaml wuery are hadnelde  --
+
+now wjhat if user ask about the room typwe ahta how many tye of room do tou have and the avaiabkitu of the room 
+
+so we need to reatea liek this tools that geniea sgk call iautomaitc itself 
+
+like if user intent is genate then the genat intent tol is called or handkeld 
+but if the inste sis of the room rtrype or relate then toom time thign happes , and if th use rinput intent is of the 
+like avaibale checking 
+
+but for now we doint what tbis to be dynamic  -- 
+
+liek  we will be having api of room tupe realted or the room avbaibllityu realtes db fethc 
+use that
+
+----  
 

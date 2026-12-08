@@ -1,8 +1,10 @@
-"""The hotel form: read it from the request, check it and clean it up."""
+"""Admin forms (hotel, room type, prices and availability for dates): read, check and clean them."""
 
 import json
+import math
 import sqlite3
 from dataclasses import dataclass, field
+from datetime import date
 
 from werkzeug.datastructures import MultiDict
 
@@ -23,8 +25,7 @@ CHECK-IN / CHECK-OUT
 - Check-out time:
 - Early check-in / late check-out:
 
-ROOMS AND PRICES
-- Room type, size, beds, max guests, price per night:
+(Room types, prices and availability are added on this hotel's Rooms page.)
 
 INCLUDED IN EVERY ROOM
 -
@@ -112,3 +113,125 @@ class HotelForm:
             "knowledge_base": self.knowledge_base,
             "is_active": self.is_active,
         }
+
+
+# ---------- Rooms ----------
+
+MAX_DATE_RANGE_NIGHTS = 366
+
+
+@dataclass
+class RoomTypeForm:
+    name: str = ""
+    description: str = ""
+    bed_type: str = ""
+    max_adults: str = "2"
+    max_children: str = "0"
+    total_rooms: str = ""
+    base_price: str = ""
+    errors: dict[str, str] = field(default_factory=dict)
+    clean: dict = field(default_factory=dict)   # checked values, filled by validate()
+
+    @classmethod
+    def from_room_type(cls, room_type: sqlite3.Row) -> "RoomTypeForm":
+        price = room_type["base_price"]
+        return cls(
+            name=room_type["name"],
+            description=room_type["description"],
+            bed_type=room_type["bed_type"],
+            max_adults=str(room_type["max_adults"]),
+            max_children=str(room_type["max_children"]),
+            total_rooms=str(room_type["total_rooms"]),
+            base_price=str(int(price) if float(price).is_integer() else price),
+        )
+
+    @classmethod
+    def from_request(cls, form: MultiDict) -> "RoomTypeForm":
+        return cls(**{name: form.get(name, "").strip() for name in
+                      ("name", "description", "bed_type", "max_adults", "max_children", "total_rooms", "base_price")})
+
+    def validate(self) -> bool:
+        if not self.name:
+            self.errors["name"] = "Room type name is required."
+        elif len(self.name) > MAX_NAME_CHARS:
+            self.errors["name"] = f"At most {MAX_NAME_CHARS} characters."
+        if len(self.description) > 1000:
+            self.errors["description"] = "At most 1,000 characters."
+        if len(self.bed_type) > MAX_NAME_CHARS:
+            self.errors["bed_type"] = f"At most {MAX_NAME_CHARS} characters."
+
+        self.clean = {
+            "name": self.name,
+            "description": self.description,
+            "bed_type": self.bed_type,
+            "max_adults": _number(self, "max_adults", self.max_adults, whole=True, minimum=1, maximum=20),
+            "max_children": _number(self, "max_children", self.max_children, whole=True, minimum=0, maximum=20),
+            "total_rooms": _number(self, "total_rooms", self.total_rooms, whole=True, minimum=0, maximum=10_000),
+            "base_price": _number(self, "base_price", self.base_price, whole=False, minimum=0, maximum=10_000_000),
+        }
+        return not self.errors
+
+
+@dataclass
+class DateOverrideForm:
+    """Set the price and/or rooms free of one room type for a range of nights (or reset them)."""
+    room_type_id: str = ""
+    first_night: str = ""
+    last_night: str = ""
+    price: str = ""
+    rooms: str = ""
+    errors: dict[str, str] = field(default_factory=dict)
+    clean: dict = field(default_factory=dict)
+
+    @classmethod
+    def from_request(cls, form: MultiDict) -> "DateOverrideForm":
+        return cls(**{name: form.get(name, "").strip() for name in
+                      ("room_type_id", "first_night", "last_night", "price", "rooms")})
+
+    def validate(self, room_type_ids: set[int], resetting: bool) -> bool:
+        room_type_id = _number(self, "room_type_id", self.room_type_id, whole=True, minimum=1, maximum=None)
+        if "room_type_id" in self.errors or room_type_id not in room_type_ids:
+            self.errors["room_type_id"] = "Choose a room type."
+
+        first, last = _date(self, "first_night", self.first_night), _date(self, "last_night", self.last_night)
+        if first and last:
+            if last < first:
+                self.errors["last_night"] = "The last night must be on or after the first night."
+            elif (last - first).days >= MAX_DATE_RANGE_NIGHTS:
+                self.errors["last_night"] = f"Choose at most {MAX_DATE_RANGE_NIGHTS} nights at a time."
+
+        price = rooms = None
+        if not resetting:
+            if not self.price and not self.rooms:
+                self.errors["price"] = "Enter a price, a number of rooms, or both."
+            if self.price:
+                price = _number(self, "price", self.price, whole=False, minimum=0, maximum=10_000_000)
+            if self.rooms:
+                rooms = _number(self, "rooms", self.rooms, whole=True, minimum=0, maximum=10_000)
+
+        self.clean = {"room_type_id": room_type_id, "first_night": first, "last_night": last,
+                      "price": price, "rooms": rooms}
+        return not self.errors
+
+
+def _number(form, field_name: str, text: str, whole: bool, minimum: float, maximum: float | None):
+    """Parse a number typed in a form field. On a problem, record an error and return None."""
+    try:
+        value = int(text) if whole else float(text.replace(",", ""))
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value):
+        form.errors[field_name] = "Enter a whole number." if whole else "Enter a number."
+        return None
+    if value < minimum or (maximum is not None and value > maximum):
+        form.errors[field_name] = f"Must be between {minimum:g} and {maximum:g}." if maximum is not None else f"Must be at least {minimum:g}."
+        return None
+    return value
+
+
+def _date(form, field_name: str, text: str) -> date | None:
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        form.errors[field_name] = "Choose a date."
+        return None

@@ -16,8 +16,9 @@ class FakeGemini:
         self.calls = []
         self.fail = False
 
-    def generate(self, system_instruction, history, message):
-        self.calls.append({"system_instruction": system_instruction, "history": history, "message": message})
+    def generate(self, system_instruction, history, message, tools=None):
+        self.calls.append({"system_instruction": system_instruction, "history": history,
+                           "message": message, "tools": tools or []})
         if self.fail:
             raise LLMError("All Gemini models failed")
         return LLMReply(text=f"Reply to: {message}", model="fake-model")

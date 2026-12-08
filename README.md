@@ -1,8 +1,8 @@
 # HART WhatsApp Agent
 
 A customer-support chat agent for hotels, powered by Google Gemini.
-An admin adds each hotel with its knowledge base in the admin panel. The hotel's chat agent
-answers guests **only** from that knowledge base.
+An admin adds each hotel in the admin panel: its knowledge base, room types, prices and
+availability. The hotel's chat agent answers guests from that data only.
 
 ## Run
 
@@ -13,8 +13,12 @@ flask run --debug
 
 1. Open **http://127.0.0.1:5010/admin/** and log in with `ADMIN_ID` / `ADMIN_PASSWORD` from `.env`.
 2. Click **Add hotel**. Fill in the hotel name, the agent name and the knowledge base
-   (contacts, check-in/out, rooms and prices, amenities, policies, FAQs).
-3. Click **Open chat** next to the hotel, and chat with its agent.
+   (contacts, check-in/out, amenities, policies, FAQs).
+3. On the hotel's **Rooms** page:
+   1. Add its room types, each with a default price per night and number of rooms.
+   2. Set prices and rooms free for specific dates (weekends, festivals, busy nights).
+   3. Check the calendar: it shows what the agent will tell guests.
+4. Click **Open chat** next to the hotel, and chat with its agent.
 
 ### First-time setup
 
@@ -35,17 +39,20 @@ The database (`instance/hart_whatsapp.db`) is created on first start.
 ├── .flaskenv            # `flask run` uses app.py on port 5010
 ├── admin/               # admin panel: everything admin is here
 │   ├── auth.py          #   login (ADMIN_ID / ADMIN_PASSWORD) + form protection
-│   ├── forms.py         #   hotel form checks + knowledge base template
-│   ├── routes.py        #   /admin/ pages
+│   ├── forms.py         #   form checks + knowledge base template
+│   ├── routes.py        #   /admin/ login and hotel pages
+│   ├── room_routes.py   #   /admin/hotels/<id>/rooms/ room types, prices, availability
 │   ├── templates/admin/ #   login, hotel list, hotel form
 │   └── static/          #   admin CSS
 ├── core/                # chat logic
 │   ├── prompts.py       #   common system instruction, shared by every agent
 │   ├── gemini_client.py #   Gemini calls with model fallback
-│   ├── chat_service.py  #   one chat turn: agent → history → Gemini → save
+│   ├── chat_service.py  #   one chat turn: agent → history → Gemini (+ tools) → save
+│   ├── tools.py         #   the agent's tools: room types, availability, prices
+│   ├── room_service.py  #   room logic shared by the tools and the admin calendar
 │   └── rate_limiter.py  #   messages / login attempts per IP
 ├── database/
-│   ├── schema.sql       #   tables: chat_agents, chat_sessions, chat_messages
+│   ├── schema.sql       #   all tables (chats + rooms)
 │   ├── connection.py    #   SQLite connection
 │   └── repository.py    #   every SQL query
 ├── routes/
@@ -67,6 +74,21 @@ The database (`instance/hart_whatsapp.db`) is created on first start.
    - asks Gemini, with the common rules + agent name + knowledge base as the system instruction
    - saves the guest's message and the reply
 
+**Tools (Gemini function calling):** the agent gets three tools for its own hotel.
+Gemini reads the guest's message and decides whether a tool is needed. The Gemini SDK then
+runs the tool and gives the result back to the model by itself:
+
+| Guest asks                              | Tool                 | Data                                         |
+|-----------------------------------------|----------------------|----------------------------------------------|
+| "What rooms do you have?"               | `get_room_types`     | name, description, beds, max guests, price   |
+| "Any room free from 20 to 22 Dec?"      | `check_availability` | rooms free for every night of the stay       |
+| "How much for 2 adults that weekend?"   | `get_room_prices`    | price per night + total, guests fit or not   |
+| "Do you have a pool?"                   | no tool              | the knowledge base                           |
+
+The hotel is fixed by our code (`build_tools(agent_id)`), never chosen by the model, so a
+guest can only see their own hotel's rooms. Today's date is in the system instruction, so
+"this weekend" becomes real dates.
+
 **Model fallback:** `GEMINI_MODEL` is tried first, then each model in `GEMINI_FALLBACK_MODELS`,
 in order. Any error moves on to the next model. A wrong API key stops at once.
 
@@ -77,6 +99,12 @@ in order. Any error moves on to the next model. A wrong API key stops at once.
 | `chat_agents`   | hotel + its chat agent | `name`, `hotel_name`, `knowledge_base`, `is_active`       |
 | `chat_sessions` | conversation           | `id` (UUID), `agent_id`, `guest_id`                       |
 | `chat_messages` | message                | `session_id`, `role` (user/assistant), `content`, `model` |
+| `room_types`    | room type of a hotel   | `name`, `bed_type`, `max_adults`, `max_children`, `total_rooms`, `base_price` |
+| `room_rates`    | price for one night    | `room_type_id`, `stay_date`, `price`                      |
+| `room_availability` | rooms free for one night | `room_type_id`, `stay_date`, `available_rooms`      |
+
+For any night: the price is the `room_rates` price if one is set, otherwise `base_price`.
+The rooms free are `room_availability` if set, otherwise `total_rooms`.
 
 `guest_id` is a browser id today. It will be the guest's WhatsApp number later.
 
