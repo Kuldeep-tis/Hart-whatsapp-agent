@@ -10,6 +10,7 @@ from werkzeug.datastructures import MultiDict
 
 MAX_NAME_CHARS = 100
 MAX_KNOWLEDGE_BASE_CHARS = 200_000
+FIRST_DATE, LAST_DATE = date(2000, 1, 1), date(2099, 12, 31)   # the dates an admin can pick
 
 # Pre-filled in the "Add hotel" form so the admin knows what to write.
 KNOWLEDGE_BASE_TEMPLATE = """\
@@ -229,9 +230,17 @@ def _number(form, field_name: str, text: str, whole: bool, minimum: float, maxim
     return value
 
 
+def parse_date(text: str) -> date:
+    """A YYYY-MM-DD date between FIRST_DATE and LAST_DATE, else ValueError."""
+    day = date.fromisoformat(text)
+    if not FIRST_DATE <= day <= LAST_DATE:
+        raise ValueError(f"{text} is outside {FIRST_DATE.year}-{LAST_DATE.year}")
+    return day
+
+
 def _date(form, field_name: str, text: str) -> date | None:
     try:
-        return date.fromisoformat(text)
+        return parse_date(text)
     except ValueError:
-        form.errors[field_name] = "Choose a date."
+        form.errors[field_name] = f"Choose a date between {FIRST_DATE.year} and {LAST_DATE.year}."
         return None

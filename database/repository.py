@@ -8,6 +8,8 @@ import uuid
 
 from database.connection import get_db
 
+MAX_ID = 2**63 - 1   # the largest id SQLite can store; a bigger number can never match a row
+
 
 # ---------- Chat agents ----------
 

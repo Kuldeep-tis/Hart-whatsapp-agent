@@ -78,7 +78,7 @@ def test_availability_is_decided_by_the_busiest_night(hotel):
 
     assert result["nights"] == 3
     assert result["room_types"] == [
-        {"room_type": "Deluxe Room", "rooms_available": 1, "available": False},
+        {"room_type": "Deluxe Room", "rooms_available": 1, "available": False, "not_enough_rooms_on": [day(2)]},
         {"room_type": "Family Suite", "rooms_available": 2, "available": True},
     ]
 
@@ -97,7 +97,7 @@ def test_availability_needs_at_least_one_room(hotel):
 # ---------- prices ----------
 
 def test_prices_per_night_total_and_guest_fit(hotel):
-    repository.save_date_overrides(hotel["deluxe"], [day(2)], price=7500.5, rooms=0)
+    repository.save_date_overrides(hotel["deluxe"], [day(2)], price=7500.5, rooms=None)
     result = room_service.prices(hotel["id"], day(1), day(3), adults=3, children=0)
 
     assert (result["currency"], result["nights"], result["adults"]) == ("INR", 2, 3)
@@ -105,9 +105,17 @@ def test_prices_per_night_total_and_guest_fit(hotel):
     assert deluxe["price_per_night"] == {day(1): 6000, day(2): 7500.5}
     assert deluxe["total_price_per_room"] == 13500.5
     assert deluxe["fits_guests_in_one_room"] is False   # max 2 adults
-    assert deluxe["available"] is False                 # sold out on day(2)
     assert suite["fits_guests_in_one_room"] is True
     assert suite["total_price_per_room"] == 24000
+
+
+def test_sold_out_room_has_no_price_to_quote(hotel):
+    repository.save_date_overrides(hotel["deluxe"], [day(2)], price=None, rooms=0)
+    deluxe, suite = room_service.prices(hotel["id"], day(1), day(3), adults=2)["room_types"]
+    assert deluxe["available"] is False
+    assert deluxe["sold_out_on"] == [day(2)]
+    assert "total_price_per_room" not in deluxe and "price_per_night" not in deluxe
+    assert suite["available"] is True
 
 
 def test_prices_need_at_least_one_adult(hotel):
@@ -124,13 +132,15 @@ def test_room_type_filter_is_case_insensitive(hotel):
 
 def test_unknown_room_type_lists_the_real_ones(hotel):
     with pytest.raises(StayError, match="Deluxe Room, Family Suite"):
-        room_service.prices(hotel["id"], day(1), day(2), room_type="Penthouse")
+        room_service.prices(hotel["id"], day(1), day(2), adults=2, room_type="Penthouse")
 
 
 # ---------- dates ----------
 
 @pytest.mark.parametrize("check_in, check_out, message", [
     ("20-12-2030", day(2), "YYYY-MM-DD"),
+    ("20301220", day(2), "YYYY-MM-DD"),
+    (day(1), "2031-02-30", "2031-02-30 is not a real date"),
     (day(-1), day(2), "in the past"),
     (day(2), day(2), "after check_in"),
     (day(3), day(2), "after check_in"),
@@ -157,7 +167,7 @@ def test_other_hotels_rooms_never_show_up(hotel):
     assert "Secret Villa" not in [t["name"] for t in room_service.room_types(hotel["id"])["room_types"]]
     assert "Secret Villa" not in [r["room_type"] for r in room_service.availability(hotel["id"], day(1), day(2))["room_types"]]
     with pytest.raises(StayError, match="No room type called"):
-        room_service.prices(hotel["id"], day(1), day(2), room_type="Secret Villa")
+        room_service.prices(hotel["id"], day(1), day(2), adults=2, room_type="Secret Villa")
 
 
 # ---------- money ----------

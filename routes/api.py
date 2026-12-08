@@ -21,7 +21,8 @@ HISTORY_PAGE_SIZE = 100
 
 @api_bp.errorhandler(ChatError)
 def chat_error(exc: ChatError):
-    return jsonify(error=exc.message), exc.status_code
+    headers = {"Retry-After": "60"} if exc.status_code == 429 else {}
+    return jsonify(error=exc.message), exc.status_code, headers
 
 
 @api_bp.post("/chat")
@@ -53,7 +54,7 @@ def session_messages(session_id: str):
 # ---------- Input validation ----------
 
 def _agent_id(value) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= repository.MAX_ID:
         raise ChatError("agent_id must be a positive number.")
     return value
 
@@ -65,6 +66,10 @@ def _message(value) -> str:
     max_chars = current_app.config["CHAT_MAX_MESSAGE_CHARS"]
     if len(text) > max_chars:
         raise ChatError(f"Your message is too long (max {max_chars} characters).")
+    try:
+        text.encode("utf-8")   # JSON can carry broken characters (like a lone "\ud800") that can't be saved
+    except UnicodeEncodeError:
+        raise ChatError("Your message has characters that can't be read. Please type it again.") from None
     return text
 
 

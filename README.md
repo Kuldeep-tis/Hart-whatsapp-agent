@@ -43,11 +43,12 @@ The database (`instance/hart_whatsapp.db`) is created on first start.
 │   ├── routes.py        #   /admin/ login and hotel pages
 │   ├── room_routes.py   #   /admin/hotels/<id>/rooms/ room types, prices, availability
 │   ├── templates/admin/ #   login, hotel list, hotel form
-│   └── static/          #   admin CSS
+│   └── static/          #   admin CSS + JS
 ├── core/                # chat logic
 │   ├── prompts.py       #   common system instruction, shared by every agent
 │   ├── gemini_client.py #   Gemini calls with model fallback
 │   ├── chat_service.py  #   one chat turn: agent → history → Gemini (+ tools) → save
+│   ├── privacy.py       #   hides card numbers, CVVs and OTPs before saving / sending
 │   ├── tools.py         #   the agent's tools: room types, availability, prices
 │   ├── room_service.py  #   room logic shared by the tools and the admin calendar
 │   └── rate_limiter.py  #   messages / login attempts per IP
@@ -68,9 +69,10 @@ The database (`instance/hart_whatsapp.db`) is created on first start.
 1. `static/js/chatbot.js` sends `POST /api/chat`.
 2. `routes/api.py` checks the input and the rate limit.
 3. `core/chat_service.py`:
+   - hides card numbers, CVVs and OTPs in the message (`core/privacy.py`)
    - loads the hotel's agent and knowledge base
    - continues or starts the chat session
-   - loads the last 20 messages
+   - loads the last 40 messages
    - asks Gemini, with the common rules + agent name + knowledge base as the system instruction
    - saves the guest's message and the reply
 
@@ -123,4 +125,9 @@ APP_ENV=production gunicorn -w 2 --threads 8 --timeout 120 -b 0.0.0.0:8000 "app:
 
 - With `APP_ENV=production`, the app refuses to start unless `GEMINI_API_KEY`, `ADMIN_ID`,
   `ADMIN_PASSWORD` and `SECRET_KEY` are set. The admin login cookie then works only over https.
-- Behind nginx, set `TRUST_PROXY=1` so limits use the real client IP.
+- Behind nginx, set `TRUST_PROXY=1` so limits use the real client IP. Let nginx add HSTS
+  (`Strict-Transport-Security`); the app sends the other security headers, including a
+  Content-Security-Policy that allows only the app's own script files.
+- Rate limits are counted in each gunicorn worker, so with `-w 2` the real limit is twice the setting.
+- Use a paid Gemini API key. The free tier allows about 15 requests a minute per model, and
+  one guest message can take 2–3 requests when tools are used.

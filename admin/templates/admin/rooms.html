@@ -49,7 +49,7 @@
           <td class="actions">
             <a class="btn btn-small" href="{{ url_for('admin.rooms.edit_room_type', agent_id=hotel.id, room_type_id=room.id) }}">Edit</a>
             <form method="post" action="{{ url_for('admin.rooms.delete_room_type', agent_id=hotel.id, room_type_id=room.id) }}"
-                  onsubmit="return confirm('Delete {{ room.name|e }} and all its date prices and availability?');">
+                  data-confirm="Delete {{ room.name }} and all its date prices and availability?">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <button type="submit" class="btn btn-small btn-danger">Delete</button>
             </form>

@@ -1,10 +1,10 @@
 """One chat turn: the guest's message in, the agent's reply out.
 
-    1. Load the agent and its hotel knowledge base.
-    2. Continue the guest's chat session, or start a new one.
+    1. Hide card numbers, CVVs and OTPs in the message (core/privacy.py).
+    2. Load the agent and its hotel knowledge base, and the session's recent history.
     3. Send system instruction + recent history + new message + the hotel's tools to Gemini.
        Gemini decides whether it needs a tool (room types, availability, prices).
-    4. Save the message and the reply, and return the reply.
+    4. Save the message and the reply (in a new session if needed), and return the reply.
 
 The web chat API uses handle_message() today; a WhatsApp webhook can call it the same way
 (with the guest's phone number as guest_id).
@@ -17,6 +17,7 @@ from datetime import date
 from flask import current_app
 
 from core.gemini_client import GeminiClient, LLMError
+from core.privacy import mask_payment_details
 from core.prompts import build_system_instruction
 from core.tools import build_tools
 from database import repository
@@ -42,6 +43,7 @@ class ChatReply:
 def handle_message(agent_id: int, message: str, session_id: str | None = None,
                    guest_id: str | None = None) -> ChatReply:
     gemini = _gemini()
+    message = mask_payment_details(message)
     agent = repository.get_active_agent(agent_id)
     if agent is None:
         raise ChatError("This chat agent does not exist or is not active.", 404)
@@ -50,18 +52,19 @@ def handle_message(agent_id: int, message: str, session_id: str | None = None,
     if session is not None and session["agent_id"] == agent["id"]:
         history = repository.get_recent_messages(session_id, current_app.config["CHAT_HISTORY_LIMIT"])
     else:
-        # No session yet, or an unknown / other agent's session: start a fresh one.
-        session_id = repository.create_session(agent["id"], guest_id)
-        history = []
+        # No session yet, or an unknown / other agent's session: a new one is made below.
+        session_id, history = None, []
 
     try:
         result = gemini.generate(
             build_system_instruction(agent, date.today()), history, message, tools=build_tools(agent["id"])
         )
     except LLMError as exc:
-        logger.error("No reply for agent %s, session %s: %s", agent["id"], session_id, exc)
+        logger.error("No reply for agent %s, session %s: %s", agent["id"], session_id or "(new)", exc)
         raise ChatError("Sorry, I can't reply right now. Please try again in a moment.", 503) from None
 
+    if session_id is None:   # created only now, so a failed reply leaves no empty session
+        session_id = repository.create_session(agent["id"], guest_id)
     repository.save_exchange(session_id, message, result.text, result.model)
     return ChatReply(session_id=session_id, reply=result.text)
 
